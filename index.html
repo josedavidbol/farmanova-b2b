@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FarmaNova — Portal Farmacias B2B</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              dark: '#152E56',
+              DEFAULT: '#1B3B6F',
+              light: '#244A85',
+            },
+            brand: {
+              DEFAULT: '#2D61A5',
+              hover: '#24508A',
+              soft: '#EBF2FA',
+            },
+            surface: '#F4F7FB',
+            borderSubtle: '#D8E2EE',
+            success: {
+              DEFAULT: '#1E8E5A',
+              soft: '#E6F5EE',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f7fb;
+      color: #1e293b;
+    }
+    /* Custom scrollbar for subtle tables */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .view-panel {
+      display: none;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+    .view-panel.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .toast-item {
+      animation: slideIn 0.25s ease-out;
+    }
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    /* Subtle pulsing dot for active tracking step */
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(45, 97, 165, 0.45);
+      }
+      70% {
+        box-shadow: 0 0 0 8px rgba(45, 97, 165, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(45, 97, 165, 0);
+      }
+    }
+    .pulse-ring {
+      animation: pulseRing 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- ===================== NAVBAR SUPERIOR FIJA ===================== -->
+  <header class="sticky top-0 z-50 bg-navy-dark text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Izquierda: Logo + Subtítulo dinámico -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          onclick="switchView('catalog')"
+          class="flex items-center gap-2.5 focus:outline-none shrink-0"
+          title="Ir al Catálogo B2B"
+        >
+          <!-- Logo FarmaNova: Cápsula + Hoja -->
+          <div class="w-9 h-9 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center">
+            <svg width="24" height="24" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M14.5 25.5L25.5 14.5C27.9853 12.0147 27.9853 7.98528 25.5 5.5C23.0147 3.01472 18.9853 3.01472 16.5 5.5L5.5 16.5C3.01472 18.9853 3.01472 23.0147 5.5 25.5C7.98528 27.9853 12.0147 27.9853 14.5 25.5Z"
+                stroke="#FFFFFF"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path d="M11 11L20 20" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+              <path
+                d="M20 34C27.5 34 33 28.5 34 20C25.5 21 20 26.5 20 34Z"
+                fill="#A7D8F5"
+                stroke="#A7D8F5"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path d="M20 34L27.5 26.5" stroke="#152E56" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span class="text-lg font-extrabold tracking-tight text-white">FarmaNova</span>
+        </button>
+
+        <span class="hidden sm:inline-block h-5 w-px bg-white/25 mx-1"></span>
+        <span
+          id="navbar-subtitle"
+          class="hidden sm:inline-block text-sm font-medium text-blue-100 truncate"
+        >
+          Portal Farmacias B2B — Bogotá D.C.
+        </span>
+      </div>
+
+      <!-- Derecha: Indicador Farmacia + Carrito -->
+      <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+        <div class="hidden md:flex items-center gap-2 text-xs sm:text-sm text-blue-100">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+            />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="font-medium">Farmacia Santa María — Bogotá</span>
+        </div>
+
+        <button
+          onclick="switchView('order')"
+          class="relative flex items-center gap-2 bg-navy-light hover:bg-brand transition px-3 py-1.5 rounded-lg border border-white/15 text-sm font-medium"
+          title="Ver Resumen de Pedido"
+        >
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
+            />
+          </svg>
+          <span id="cart-badge-text" class="text-xs sm:text-sm font-semibold">3 ítems</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra discreta de pestañas de navegación entre las 4 vistas -->
+    <div class="bg-white border-b border-borderSubtle text-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar">
+        <button
+          onclick="switchView('catalog')"
+          data-tab="catalog"
+          class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition flex items-center gap-2 border-brand text-brand"
+        >
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] bg-brand text-white">1</span>
+          Catálogo B2B
+        </button>
+        <button
+          onclick="switchView('detail')"
+          data-tab="detail"
+          class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 border-transparent text-slate-600 hover:text-navy transition flex items-center gap-2"
+        >
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] bg-slate-200 text-slate-600">2</span>
+          Ficha Técnica y Trazabilidad
+        </button>
+        <button
+          onclick="switchView('order')"
+          data-tab="order"
+          class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 border-transparent text-slate-600 hover:text-navy transition flex items-center gap-2"
+        >
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] bg-slate-200 text-slate-600">3</span>
+          Resumen de Pedido
+        </button>
+        <button
+          onclick="switchView('tracking')"
+          data-tab="tracking"
+          class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 border-transparent text-slate-600 hover:text-navy transition flex items-center gap-2"
+        >
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] bg-slate-200 text-slate-600">4</span>
+          Seguimiento de Despacho
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== CONTENIDO PRINCIPAL ===================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- ==================== VISTA 1: CATÁLOGO B2B ==================== -->
+    <section id="view-catalog" class="view-panel active">
+      <div class="mb-5">
+        <h1 class="text-xl sm:text-2xl font-bold text-navy-dark">1. Catálogo B2B — Consulta y Disponibilidad</h1>
+        <p class="text-sm text-slate-500 mt-0.5">
+          Seleccione un medicamento para ver su ficha técnica y trazabilidad por lote, o agréguelo directamente al pedido.
+        </p>
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-6">
+        <!-- Sidebar izquierdo de filtros -->
+        <aside class="w-full lg:w-64 shrink-0">
+          <div class="bg-white rounded-xl border border-borderSubtle shadow-sm p-5 sticky top-32">
+            <div class="flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
+              <svg class="w-4 h-4 text-navy" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+                />
+              </svg>
+              <h2 class="text-sm font-bold text-navy-dark">Filtros</h2>
+            </div>
+
+            <!-- Categorías -->
+            <div class="mb-5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Categorías</h3>
+              <div class="space-y-2.5 text-sm text-slate-700">
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="cat-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="No Estériles"
+                    checked
+                  />
+                  <span>No Estériles</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="cat-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="Analgésicos"
+                  />
+                  <span>Analgésicos</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="cat-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="Antibióticos"
+                  />
+                  <span>Antibióticos</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="cat-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="Antiinflamatorios"
+                  />
+                  <span>Antiinflamatorios</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="cat-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="Cardiovascular"
+                  />
+                  <span>Cardiovascular</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Disponibilidad -->
+            <div class="pt-4 border-t border-slate-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Disponibilidad</h3>
+              <div class="space-y-2.5 text-sm text-slate-700">
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="avail-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="Inmediata"
+                    checked
+                  />
+                  <span>Inmediata</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="avail-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="Baja"
+                  />
+                  <span>Baja</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer hover:text-navy">
+                  <input
+                    type="checkbox"
+                    class="avail-filter w-4 h-4 rounded border-slate-300 text-brand focus:ring-brand"
+                    value="Agotado"
+                  />
+                  <span>Agotado</span>
+                </label>
+              </div>
+            </div>
+
+            <button
+              onclick="resetFilters()"
+              class="mt-5 w-full py-2 px-3 rounded-lg text-xs font-semibold text-brand bg-brand-soft hover:bg-blue-100 transition"
+            >
+              Restablecer filtros
+            </button>
+          </div>
+        </aside>
+
+        <!-- Área principal de búsqueda y productos -->
+        <div class="flex-1 min-w-0">
+          <!-- Barra superior de búsqueda y ordenamiento -->
+          <div class="flex flex-col sm:flex-row gap-3 mb-5">
+            <div class="relative flex-1">
+              <svg
+                class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Buscar medicamento, lote o registro INVIMA..."
+                class="w-full pl-10 pr-4 py-2.5 bg-white border border-borderSubtle rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand shadow-sm"
+              />
+            </div>
+            <button
+              onclick="toggleSort()"
+              id="sort-btn"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-navy text-white hover:bg-navy-light rounded-xl text-sm font-semibold shadow-sm transition shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+              </svg>
+              <span id="sort-label">Filtrar / Ordenar lotes</span>
+            </button>
+          </div>
+
+          <!-- Grid de tarjetas de productos -->
+          <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Renderizado dinámico por JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: FICHA TÉCNICA Y TRAZABILIDAD ==================== -->
+    <section id="view-detail" class="view-panel">
+      <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-navy-dark">2. Ficha Técnica y Trazabilidad de Lote</h1>
+          <p class="text-sm text-slate-500 mt-0.5">
+            Información regulatoria verificable y trazabilidad documental asociada al lote seleccionado.
+          </p>
+        </div>
+        <button
+          onclick="switchView('catalog')"
+          class="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:text-navy transition self-start sm:self-auto"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          Volver al Catálogo B2B
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-borderSubtle shadow-sm overflow-hidden">
+        <!-- Cabecera del producto -->
+        <div class="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand mb-2">
+              Control de Calidad y Documentación Técnica
+            </div>
+            <h2 id="detail-title" class="text-xl sm:text-2xl font-extrabold text-navy-dark">
+              ACETAMINOFÉN 500 mg — Tabletas x 100 — Lote AC-2026-04
+            </h2>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-right">
+              <p class="text-xs text-slate-500">Precio unitario B2B</p>
+              <p id="detail-price" class="text-xl font-extrabold text-navy-dark">$14.500 COP</p>
+            </div>
+            <button
+              id="detail-add-btn"
+              onclick="addCurrentDetailToCart()"
+              class="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white text-sm font-semibold rounded-lg shadow-sm transition"
+            >
+              + Agregar al pedido
+            </button>
+          </div>
+        </div>
+
+        <!-- Especificaciones Técnicas (4 columnas) -->
+        <div class="p-6 border-b border-slate-100">
+          <h3 class="text-sm font-bold text-navy-dark mb-4">Especificaciones Técnicas</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-xl bg-surface border border-borderSubtle">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Forma farmacéutica</p>
+              <p id="detail-form" class="text-sm font-bold text-navy-dark">Tabletas no estériles</p>
+            </div>
+            <div class="p-4 rounded-xl bg-surface border border-borderSubtle">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Registro Sanitario INVIMA</p>
+              <p id="detail-invima" class="text-sm font-bold text-navy-dark">Vigente: 2021M-0012345</p>
+            </div>
+            <div class="p-4 rounded-xl bg-surface border border-borderSubtle">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Vida útil</p>
+              <p id="detail-shelflife" class="text-sm font-bold text-navy-dark">36 meses</p>
+            </div>
+            <div class="p-4 rounded-xl bg-surface border border-borderSubtle">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Condiciones de almacenamiento</p>
+              <p id="detail-storage" class="text-sm font-bold text-navy-dark">T &lt; 30°C, HR &lt; 65%</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Documentos descargables -->
+        <div class="p-6 border-b border-slate-100">
+          <h3 class="text-sm font-bold text-navy-dark mb-4">Documentos descargables</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              onclick="previewDocument('Ficha Técnica Completa.pdf')"
+              class="flex items-center gap-3 p-3.5 rounded-xl border border-borderSubtle bg-white hover:bg-brand-soft/60 hover:border-brand/40 transition text-left group"
+            >
+              <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                  />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-brand truncate">
+                  Ficha Técnica Completa.pdf
+                </p>
+                <p class="text-[11px] text-slate-400">Ver vista previa</p>
+              </div>
+            </button>
+
+            <button
+              id="doc-coa-btn"
+              onclick="previewDocument(currentDetailProduct ? `Certificado de Análisis (Lote ${currentDetailProduct.lote}).pdf` : 'Certificado de Análisis (Lote AC-2026-04).pdf')"
+              class="flex items-center gap-3 p-3.5 rounded-xl border border-borderSubtle bg-white hover:bg-brand-soft/60 hover:border-brand/40 transition text-left group"
+            >
+              <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                  />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p id="doc-coa-label" class="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-brand truncate">
+                  Certificado de Análisis (Lote AC-2026-04).pdf
+                </p>
+                <p class="text-[11px] text-slate-400">Ver vista previa</p>
+              </div>
+            </button>
+
+            <button
+              onclick="previewDocument('Hoja de Seguridad (MSDS).pdf')"
+              class="flex items-center gap-3 p-3.5 rounded-xl border border-borderSubtle bg-white hover:bg-brand-soft/60 hover:border-brand/40 transition text-left group"
+            >
+              <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                  />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-brand truncate">
+                  Hoja de Seguridad (MSDS).pdf
+                </p>
+                <p class="text-[11px] text-slate-400">Ver vista previa</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Trazabilidad del Lote -->
+        <div class="p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
+            <h3 class="text-sm font-bold text-navy-dark">Trazabilidad del Lote</h3>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-success-soft text-success self-start sm:self-auto">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Cumple BPM / Resolución 1160 de 2016
+            </span>
+          </div>
+
+          <!-- Timeline horizontal de 4 hitos -->
+          <div class="relative pt-2 pb-2">
+            <!-- Línea conectora en desktop -->
+            <div class="hidden sm:block absolute top-6 left-12 right-12 h-0.5 bg-brand/30 z-0"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-6 relative z-10">
+              <!-- Hito 1 -->
+              <div class="flex sm:flex-col items-start sm:items-center gap-3 sm:text-center">
+                <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shadow-sm shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-navy-dark">Fabricación</p>
+                  <p class="text-xs text-slate-500 mt-0.5">04/02/2026</p>
+                </div>
+              </div>
+
+              <!-- Hito 2 -->
+              <div class="flex sm:flex-col items-start sm:items-center gap-3 sm:text-center">
+                <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shadow-sm shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-navy-dark">Control de Calidad Aprobado</p>
+                  <p class="text-xs text-slate-500 mt-0.5">10/02/2026</p>
+                </div>
+              </div>
+
+              <!-- Hito 3 -->
+              <div class="flex sm:flex-col items-start sm:items-center gap-3 sm:text-center">
+                <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shadow-sm shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-navy-dark">Liberación de Lote</p>
+                  <p class="text-xs text-slate-500 mt-0.5">12/02/2026</p>
+                </div>
+              </div>
+
+              <!-- Hito 4 -->
+              <div class="flex sm:flex-col items-start sm:items-center gap-3 sm:text-center">
+                <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shadow-sm shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-sm font-bold text-navy-dark">Disponible para Distribución</p>
+                  <p class="text-xs text-success font-medium mt-0.5">Verificado</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: RESUMEN DE PEDIDO ==================== -->
+    <section id="view-order" class="view-panel">
+      <div class="mb-5">
+        <h1 class="text-xl sm:text-2xl font-bold text-navy-dark">3. Resumen de Pedido y Condiciones B2B</h1>
+        <p class="text-sm text-slate-500 mt-0.5">
+          Ajuste las cantidades de cada referencia; el subtotal, descuento por volumen y envío se calculan en tiempo real.
+        </p>
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-6 items-start">
+        <!-- Columna izquierda: Tabla editable -->
+        <div class="w-full lg:flex-1 bg-white rounded-xl border border-borderSubtle shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-borderSubtle text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="px-4 py-3">Producto</th>
+                  <th class="px-3 py-3">Lote</th>
+                  <th class="px-3 py-3">Presentación</th>
+                  <th class="px-3 py-3 text-center">Cantidad</th>
+                  <th class="px-3 py-3 text-right">Precio Unitario</th>
+                  <th class="px-3 py-3 text-right">Subtotal</th>
+                  <th class="px-4 py-3 text-center">Disponibilidad Confirmada</th>
+                </tr>
+              </thead>
+              <tbody id="order-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Renderizado dinámico por JS -->
+              </tbody>
+            </table>
+          </div>
+          <div id="empty-cart-msg" class="hidden p-10 text-center text-slate-500">
+            <p class="text-sm font-medium mb-3">Tu carrito de pedido está vacío.</p>
+            <button
+              onclick="switchView('catalog')"
+              class="px-4 py-2 bg-brand text-white text-sm font-semibold rounded-lg hover:bg-brand-hover transition"
+            >
+              Explorar Catálogo B2B
+            </button>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Resumen financiero -->
+        <div class="w-full lg:w-80 shrink-0 bg-white rounded-xl border border-borderSubtle shadow-sm p-5 sticky top-32">
+          <h2 class="text-base font-bold text-navy-dark pb-3 mb-4 border-b border-slate-100">Resumen Financiero</h2>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between text-slate-600">
+              <span>Subtotal</span>
+              <span id="summary-subtotal" class="font-semibold text-slate-800">$542.000 COP</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Descuento B2B (Volumen 5%)</span>
+              <span id="summary-discount" class="font-semibold text-success">-$27.100 COP</span>
+            </div>
+            <div class="flex justify-between items-start text-slate-600">
+              <div>
+                <span>Envío</span>
+                <p class="text-[11px] text-slate-400">Bogotá D.C. - Zona Norte</p>
+              </div>
+              <div class="text-right">
+                <span id="summary-shipping" class="font-semibold text-success">Gratis</span>
+                <p id="summary-shipping-note" class="text-[11px] text-slate-400">(Pedido &gt; $350.000)</p>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 flex justify-between items-baseline">
+              <span class="text-sm font-extrabold text-navy-dark">TOTAL A PAGAR</span>
+              <span id="summary-total" class="text-lg font-extrabold text-navy-dark">$514.900 COP</span>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 space-y-3">
+            <div class="p-3 rounded-lg bg-surface border border-borderSubtle">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Método de Pago</p>
+              <p class="text-xs sm:text-sm font-semibold text-navy-dark mt-0.5">Crédito B2B 30 días (Aprobado)</p>
+            </div>
+            <div class="p-3 rounded-lg bg-surface border border-borderSubtle">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Promesa de entrega</p>
+              <p class="text-xs sm:text-sm font-semibold text-navy-dark mt-0.5">Mañana, 28/12/2026 (Ruta Bogotá Norte)</p>
+            </div>
+          </div>
+
+          <button
+            onclick="confirmOrder()"
+            class="mt-5 w-full py-3 px-4 bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-xl shadow-sm transition active:scale-[0.99]"
+          >
+            CONFIRMAR Y ENVIAR PEDIDO B2B
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 4: SEGUIMIENTO DE DESPACHO ==================== -->
+    <section id="view-tracking" class="view-panel">
+      <div class="mb-5">
+        <h1 class="text-xl sm:text-2xl font-bold text-navy-dark">4. Seguimiento de Despacho y Novedades</h1>
+        <p class="text-sm text-slate-500 mt-0.5">
+          Estado actualizado en tiempo real del pedido y canal directo de atención para incidencias logísticas.
+        </p>
+      </div>
+
+      <!-- Encabezado de tarjeta del pedido -->
+      <div class="bg-white rounded-xl border border-borderSubtle shadow-sm p-5 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+              />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-navy-dark">
+              Pedido #FN-2026-0842 — Farmacia Santa María — Bogotá D.C.
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">Ruta logística asignada: Bogotá Norte (Localidad Suba)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 shrink-0">
+          <div class="text-left md:text-right">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase">Total</p>
+            <p id="tracking-total" class="text-lg font-extrabold text-navy-dark">$514.900 COP</p>
+          </div>
+          <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-soft text-brand border border-brand/20">
+            EN RUTA DE ENTREGA
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Columna izquierda: Timeline vertical (2/3) -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-borderSubtle shadow-sm p-6">
+          <h3 class="text-sm font-bold text-navy-dark mb-6">Historial y Estado del Despacho</h3>
+
+          <div class="space-y-6 relative">
+            <!-- Línea vertical conectora -->
+            <div class="absolute top-3 bottom-3 left-[17px] w-0.5 bg-slate-200 z-0"></div>
+
+            <!-- Paso 1 -->
+            <div class="relative z-10 flex items-start gap-4">
+              <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shadow-sm shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div class="pt-0.5">
+                <p class="text-sm font-bold text-navy-dark">Pedido Recibido</p>
+                <p class="text-xs text-slate-500 mt-0.5">27/12/2026 - 08:30 AM</p>
+              </div>
+            </div>
+
+            <!-- Paso 2 -->
+            <div class="relative z-10 flex items-start gap-4">
+              <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shadow-sm shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div class="pt-0.5">
+                <p class="text-sm font-bold text-navy-dark">Preparado y Verificado (Lote Documentado)</p>
+                <p class="text-xs text-slate-500 mt-0.5">27/12/2026 - 11:15 AM</p>
+              </div>
+            </div>
+
+            <!-- Paso 3 -->
+            <div class="relative z-10 flex items-start gap-4">
+              <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shadow-sm shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div class="pt-0.5">
+                <p class="text-sm font-bold text-navy-dark">Despachado / En Vehículo (Placa: TRD-452)</p>
+                <p class="text-xs text-slate-500 mt-0.5">27/12/2026 - 01:45 PM</p>
+              </div>
+            </div>
+
+            <!-- Paso 4 (Activo) -->
+            <div class="relative z-10 flex items-start gap-4">
+              <div class="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center shadow-sm shrink-0 pulse-ring">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M13 10V3L4 14h7v7l9-11h-7z"
+                  />
+                </svg>
+              </div>
+              <div class="pt-0.5">
+                <p class="text-sm font-bold text-brand">En Ruta de Entrega — Bogotá Localidad Suba</p>
+                <p class="text-xs text-slate-600 font-medium mt-0.5">Entrega est. 03:30 - 04:30 PM</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Atención de Novedades (1/3) -->
+        <div class="bg-white rounded-xl border border-borderSubtle shadow-sm p-6 flex flex-col justify-between">
+          <div>
+            <!-- Mini mapa estilizado decorativo -->
+            <div class="mb-5 rounded-xl bg-surface border border-borderSubtle h-36 relative overflow-hidden flex items-center justify-center">
+              <svg class="absolute inset-0 w-full h-full opacity-50" viewBox="0 0 300 140" fill="none">
+                <path d="M0 30 H300 M0 70 H300 M0 110 H300 M60 0 V140 M150 0 V140 M240 0 V140" stroke="#CBD5E1" stroke-width="1.5" />
+                <path d="M40 110 Q110 40 160 75 T255 35" stroke="#2D61A5" stroke-width="3" stroke-dasharray="6 4" fill="none" />
+                <circle cx="40" cy="110" r="5" fill="#1E8E5A" />
+                <circle cx="255" cy="35" r="7" fill="#2D61A5" />
+              </svg>
+              <div class="relative z-10 px-3 py-1 bg-white/95 rounded-full shadow-sm border border-borderSubtle text-[11px] font-bold text-navy-dark flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-brand animate-pulse"></span>
+                Vehículo TRD-452 en zona Suba
+              </div>
+            </div>
+
+            <h3 class="text-base font-bold text-navy-dark mb-1.5">Atención de Novedades</h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-5">
+              Canal Directo WhatsApp / Asesor B2B asignado (<strong>Diego R.</strong>)
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <button
+              onclick="showToast('Abriendo canal directo de soporte B2B con Diego R. (simulación de prototipo)...', 'success')"
+              class="w-full py-2.5 px-4 bg-success hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.46 0 .1 5.36.1 11.96c0 2.11.55 4.17 1.6 5.99L0 24l6.23-1.63a11.93 11.93 0 005.83 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.19-1.24-6.19-3.51-8.42zM12.06 21.84h-.01a9.88 9.88 0 01-5.04-1.38l-.36-.21-3.7.97.99-3.6-.23-.37a9.87 9.87 0 01-1.51-5.29c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 012.9 7c0 5.46-4.44 9.88-9.94 9.88z"
+                />
+              </svg>
+              Asistencia en soporte
+            </button>
+            <div class="text-center text-sm font-semibold text-slate-700 py-1.5 bg-surface rounded-lg border border-borderSubtle">
+              +57 314 290 4609
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== PIE DE PÁGINA DISCRETO ===================== -->
+  <footer class="mt-auto border-t border-borderSubtle bg-white py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>FarmaNova — Laboratorio Farmacéutico Integral</span>
+      <span>Prototipo académico interactivo para fines demostrativos y de validación B2B. No representa una operación comercial ni sanitaria vigente.</span>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ===================== LÓGICA JAVASCRIPT ===================== -->
+  <script>
+    // Catálogo exacto de productos
+    const PRODUCTS = [
+      {
+        id: 'acetaminofen',
+        name: 'ACETAMINOFÉN 500 mg',
+        presentation: 'Tabletas x 100',
+        lote: 'AC-2026-04',
+        availabilityLabel: 'ALTA (540 cajas)',
+        availabilityFilter: 'Inmediata',
+        availabilityLevel: 'high',
+        invima: '2021M-0012345',
+        delivery: '24 horas',
+        price: 14500,
+        categories: ['No Estériles', 'Analgésicos'],
+        form: 'Tabletas no estériles',
+        shelfLife: '36 meses',
+        storage: 'T < 30°C, HR < 65%',
+      },
+      {
+        id: 'ibuprofeno',
+        name: 'IBUPROFENO 400 mg',
+        presentation: 'Tabletas x 50',
+        lote: 'IB-2026-09',
+        availabilityLabel: 'ALTA (330 cajas)',
+        availabilityFilter: 'Inmediata',
+        availabilityLevel: 'high',
+        invima: '2019M-0098765',
+        delivery: '24 horas',
+        price: 11200,
+        categories: ['No Estériles', 'Antiinflamatorios', 'Analgésicos'],
+        form: 'Tabletas no estériles',
+        shelfLife: '36 meses',
+        storage: 'T < 30°C, HR < 65%',
+      },
+      {
+        id: 'amoxicilina',
+        name: 'AMOXICILINA 500 mg',
+        presentation: 'Cápsulas x 30',
+        lote: 'AM-3026-02',
+        availabilityLabel: 'MEDIA (180 cajas)',
+        availabilityFilter: 'Baja',
+        availabilityLevel: 'medium',
+        invima: '2020M-0014321',
+        delivery: '24 horas',
+        price: 18900,
+        categories: ['No Estériles', 'Antibióticos'],
+        form: 'Cápsulas no estériles',
+        shelfLife: '24 meses',
+        storage: 'T < 25°C, HR < 60%',
+      },
+      {
+        id: 'loratadina',
+        name: 'LORATADINA 10 mg',
+        presentation: 'Tabletas x 30',
+        lote: 'LO-2026-07',
+        availabilityLabel: 'ALTA (410 cajas)',
+        availabilityFilter: 'Inmediata',
+        availabilityLevel: 'high',
+        invima: '2022M-0018765',
+        delivery: '24 horas',
+        price: 8400,
+        categories: ['No Estériles'],
+        form: 'Tabletas no estériles',
+        shelfLife: '36 meses',
+        storage: 'T < 30°C, HR < 65%',
+      },
+    ];
+
+    // Estado del carrito precargado con los 3 ítems exactos de la imagen
+    let cart = [
+      { id: 'acetaminofen', qty: 20 },
+      { id: 'ibuprofeno', qty: 15 },
+      { id: 'loratadina', qty: 10 },
+    ];
+
+    let currentDetailProduct = PRODUCTS[0];
+    let sortMode = 'default'; // default | priceAsc | priceDesc
+
+    const SUBTITLES = {
+      catalog: 'Portal Farmacias B2B — Bogotá D.C.',
+      detail: 'Control de Calidad y Documentación Técnica',
+      order: 'Carrito de Compras & Confirmación',
+      tracking: 'Rastrear Pedido #FN-2026-0842',
+    };
+
+    // Formateador COP
+    function formatCOP(value) {
+      return '$' + Math.round(value).toLocaleString('es-CO') + ' COP';
+    }
+
+    // Cambio de vista
+    function switchView(viewName) {
+      document.querySelectorAll('.view-panel').forEach((panel) => {
+        panel.classList.remove('active');
+      });
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+
+      // Actualizar subtítulo del navbar
+      document.getElementById('navbar-subtitle').textContent = SUBTITLES[viewName] || '';
+
+      // Actualizar pestañas activas
+      document.querySelectorAll('.nav-tab').forEach((tab) => {
+        const isCurrent = tab.dataset.tab === viewName;
+        const badge = tab.querySelector('span');
+        if (isCurrent) {
+          tab.classList.add('border-brand', 'text-brand', 'font-semibold');
+          tab.classList.remove('border-transparent', 'text-slate-600', 'font-medium');
+          badge.classList.add('bg-brand', 'text-white');
+          badge.classList.remove('bg-slate-200', 'text-slate-600');
+        } else {
+          tab.classList.remove('border-brand', 'text-brand', 'font-semibold');
+          tab.classList.add('border-transparent', 'text-slate-600', 'font-medium');
+          badge.classList.remove('bg-brand', 'text-white');
+          badge.classList.add('bg-slate-200', 'text-slate-600');
+        }
+      });
+
+      if (viewName === 'order') renderOrderTable();
+      if (viewName === 'tracking') updateFinancials();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Renderizado del catálogo con filtros y búsqueda en vivo
+    function renderCatalog() {
+      const grid = document.getElementById('catalog-grid');
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+
+      const selectedCats = Array.from(document.querySelectorAll('.cat-filter:checked')).map((el) => el.value);
+      const selectedAvails = Array.from(document.querySelectorAll('.avail-filter:checked')).map((el) => el.value);
+
+      let filtered = PRODUCTS.filter((p) => {
+        const matchesQuery =
+          !query ||
+          p.name.toLowerCase().includes(query) ||
+          p.lote.toLowerCase().includes(query) ||
+          p.invima.toLowerCase().includes(query);
+
+        const matchesCat =
+          selectedCats.length === 0 || p.categories.some((c) => selectedCats.includes(c));
+
+        const matchesAvail =
+          selectedAvails.length === 0 || selectedAvails.includes(p.availabilityFilter);
+
+        return matchesQuery && matchesCat && matchesAvail;
+      });
+
+      if (sortMode === 'priceAsc') {
+        filtered.sort((a, b) => a.price - b.price);
+      } else if (sortMode === 'priceDesc') {
+        filtered.sort((a, b) => b.price - a.price);
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-xl border border-borderSubtle p-10 text-center">
+            <p class="text-sm font-semibold text-slate-600">No se encontraron medicamentos con los filtros seleccionados.</p>
+            <button onclick="resetFilters()" class="mt-3 px-4 py-2 bg-brand-soft text-brand rounded-lg text-xs font-bold hover:bg-blue-100 transition">
+              Mostrar todo el catálogo
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((p) => {
+          const isHigh = p.availabilityLevel === 'high';
+          const availClass = isHigh
+            ? 'bg-success-soft text-success border-success/20'
+            : 'bg-amber-50 text-amber-700 border-amber-200';
+
+          return `
+            <article class="bg-white rounded-xl border border-borderSubtle shadow-sm hover:shadow-md hover:border-brand/40 transition p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-start justify-between gap-3 mb-3">
+                  <button onclick="openProductDetail('${p.id}')" class="text-left group focus:outline-none">
+                    <h3 class="text-base font-extrabold text-navy-dark group-hover:text-brand transition">
+                      ${p.name}
+                    </h3>
+                    <p class="text-xs font-medium text-slate-500 mt-0.5">${p.presentation}</p>
+                  </button>
+                  <div class="w-11 h-11 rounded-xl bg-brand-soft text-brand flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5 text-xs text-slate-600 bg-surface rounded-lg p-3 border border-slate-100">
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">Lote:</span>
+                    <span class="font-semibold text-navy-dark">${p.lote}</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">Disponibilidad:</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${availClass}">
+                      ${p.availabilityLabel}
+                    </span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">Reg. INVIMA:</span>
+                    <span class="font-semibold text-slate-700">${p.invima}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">Entrega est.:</span>
+                    <span class="font-semibold text-slate-700">${p.delivery}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <div>
+                  <span class="block text-[11px] text-slate-400">Precio B2B</span>
+                  <span class="text-lg font-extrabold text-navy-dark">${formatCOP(p.price)}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    onclick="openProductDetail('${p.id}')"
+                    class="px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy hover:bg-slate-100 transition"
+                    title="Ver ficha técnica y trazabilidad"
+                  >
+                    Ficha
+                  </button>
+                  <button
+                    onclick="addToCart('${p.id}')"
+                    class="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-bold rounded-lg shadow-sm transition active:scale-95"
+                  >
+                    + Agregar
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleSort() {
+      const label = document.getElementById('sort-label');
+      if (sortMode === 'default') {
+        sortMode = 'priceAsc';
+        label.textContent = 'Precio: menor a mayor';
+      } else if (sortMode === 'priceAsc') {
+        sortMode = 'priceDesc';
+        label.textContent = 'Precio: mayor a menor';
+      } else {
+        sortMode = 'default';
+        label.textContent = 'Filtrar / Ordenar lotes';
+      }
+      renderCatalog();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      document.querySelectorAll('.cat-filter').forEach((el) => {
+        el.checked = el.value === 'No Estériles';
+      });
+      document.querySelectorAll('.avail-filter').forEach((el) => {
+        el.checked = true;
+      });
+      sortMode = 'default';
+      document.getElementById('sort-label').textContent = 'Filtrar / Ordenar lotes';
+      renderCatalog();
+    }
+
+    // Abrir Vista 2 con el producto seleccionado
+    function openProductDetail(productId) {
+      const product = PRODUCTS.find((p) => p.id === productId);
+      if (!product) return;
+      currentDetailProduct = product;
+
+      document.getElementById('detail-title').textContent = `${product.name} — ${product.presentation} — Lote ${product.lote}`;
+      document.getElementById('detail-price').textContent = formatCOP(product.price);
+      document.getElementById('detail-form').textContent = product.form;
+      document.getElementById('detail-invima').textContent = `Vigente: ${product.invima}`;
+      document.getElementById('detail-shelflife').textContent = product.shelfLife;
+      document.getElementById('detail-storage').textContent = product.storage;
+      document.getElementById('doc-coa-label').textContent = `Certificado de Análisis (Lote ${product.lote}).pdf`;
+
+      switchView('detail');
+    }
+
+    function addCurrentDetailToCart() {
+      if (currentDetailProduct) {
+        addToCart(currentDetailProduct.id);
+      }
+    }
+
+    // Gestión del carrito
+    function addToCart(productId) {
+      const product = PRODUCTS.find((p) => p.id === productId);
+      if (!product) return;
+
+      const existing = cart.find((item) => item.id === productId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: productId, qty: 1 });
+      }
+      updateCartBadge();
+      updateFinancials();
+      showToast(`${product.name} agregado al pedido.`, 'success');
+    }
+
+    function updateQty(productId, delta) {
+      const index = cart.findIndex((item) => item.id === productId);
+      if (index === -1) return;
+
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      updateCartBadge();
+      renderOrderTable();
+    }
+
+    function updateCartBadge() {
+      const count = cart.length;
+      document.getElementById('cart-badge-text').textContent = `${count} ${count === 1 ? 'ítem' : 'ítems'}`;
+    }
+
+    function renderOrderTable() {
+      const tbody = document.getElementById('order-table-body');
+      const emptyMsg = document.getElementById('empty-cart-msg');
+
+      if (cart.length === 0) {
+        tbody.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        updateFinancials();
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      tbody.innerHTML = cart
+        .map((item) => {
+          const p = PRODUCTS.find((prod) => prod.id === item.id);
+          const subtotal = p.price * item.qty;
+
+          return `
+            <tr class="hover:bg-slate-50/70 transition">
+              <td class="px-4 py-3.5 font-bold text-navy-dark">${p.name}</td>
+              <td class="px-3 py-3.5 text-slate-600 font-medium whitespace-nowrap">${p.lote}</td>
+              <td class="px-3 py-3.5 text-slate-600 whitespace-nowrap">${p.presentation}</td>
+              <td class="px-3 py-3.5">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button
+                    onclick="updateQty('${p.id}', -1)"
+                    class="w-7 h-7 rounded-md border border-borderSubtle bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center transition"
+                    title="Disminuir"
+                  >−</button>
+                  <span class="w-8 text-center font-bold text-navy-dark">${item.qty}</span>
+                  <button
+                    onclick="updateQty('${p.id}', 1)"
+                    class="w-7 h-7 rounded-md border border-borderSubtle bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center transition"
+                    title="Aumentar"
+                  >+</button>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 text-right text-slate-600 whitespace-nowrap">${formatCOP(p.price)}</td>
+              <td class="px-3 py-3.5 text-right font-bold text-navy-dark whitespace-nowrap">${formatCOP(subtotal)}</td>
+              <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-success-soft text-success">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Stock OK
+                </span>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      updateFinancials();
+    }
+
+    function updateFinancials() {
+      const subtotal = cart.reduce((acc, item) => {
+        const p = PRODUCTS.find((prod) => prod.id === item.id);
+        return acc + p.price * item.qty;
+      }, 0);
+
+      const discount = subtotal * 0.05;
+      const freeShipping = subtotal > 350000 || subtotal === 0;
+      const shippingCost = freeShipping ? 0 : 18000;
+      const total = subtotal - discount + shippingCost;
+
+      document.getElementById('summary-subtotal').textContent = formatCOP(subtotal);
+      document.getElementById('summary-discount').textContent = subtotal > 0 ? '-' + formatCOP(discount) : '$0 COP';
+      document.getElementById('summary-shipping').textContent = freeShipping ? 'Gratis' : formatCOP(shippingCost);
+      document.getElementById('summary-shipping').className = freeShipping ? 'font-semibold text-success' : 'font-semibold text-slate-800';
+      document.getElementById('summary-shipping-note').textContent = freeShipping
+        ? '(Pedido > $350.000)'
+        : '(Gratis desde $350.000)';
+      document.getElementById('summary-total').textContent = formatCOP(total);
+      document.getElementById('tracking-total').textContent = formatCOP(total);
+    }
+
+    function confirmOrder() {
+      if (cart.length === 0) {
+        showToast('Agrega al menos un medicamento antes de confirmar el pedido.', 'warning');
+        return;
+      }
+      showToast('Pedido #FN-2026-0842 confirmado y enviado a ruta logística.', 'success');
+      setTimeout(() => switchView('tracking'), 650);
+    }
+
+    function previewDocument(docName) {
+      showToast(`Vista previa simulada de "${docName}" en el prototipo académico.`, 'info');
+    }
+
+    // Sistema de toasts (sin alert)
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-navy-dark border-l-4 border-success text-white',
+        info: 'bg-navy-dark border-l-4 border-sky-400 text-white',
+        warning: 'bg-amber-600 border-l-4 border-amber-300 text-white',
+      };
+      toast.className = `toast-item max-w-sm px-4 py-3 rounded-lg shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Event listeners para filtros y búsqueda
+    document.getElementById('search-input').addEventListener('input', renderCatalog);
+    document.querySelectorAll('.cat-filter, .avail-filter').forEach((checkbox) => {
+      checkbox.addEventListener('change', renderCatalog);
+    });
+
+    // Inicialización
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCatalog();
+      updateCartBadge();
+      updateFinancials();
+    });
+  </script>
+</body>
+</html>
